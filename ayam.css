@@ -1,0 +1,24 @@
+#after-screen{
+    position:fixed;
+    inset:0;
+    display:none;
+    justify-content:center;
+    align-items:center;
+    flex-direction:column;
+    background:#000;
+    color:#fff;
+    text-align:center;
+    z-index:99999;
+    font-family:Arial,sans-serif;
+}
+
+#after-screen.show{
+    display:flex;
+}
+
+#after-screen button{
+    margin-top:25px;
+    padding:15px 35px;
+    font-size:20px;
+    cursor:pointer;
+}
