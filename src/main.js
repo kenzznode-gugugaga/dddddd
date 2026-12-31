@@ -107,16 +107,26 @@ class Game {
     this.cameraObj = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 6000);
     this.cameraObj.position.set(1152, 60, 1400);
 
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    if ('environmentIntensity' in this.scene) this.scene.environmentIntensity = 0.32;
+    try {
+      const pmrem = new THREE.PMREMGenerator(this.renderer);
+      this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      if ('environmentIntensity' in this.scene) this.scene.environmentIntensity = 0.32;
+    } catch (e) {
+      console.warn('Environment lighting unavailable:', e);
+    }
 
-    this.composer = new EffectComposer(this.renderer);
-    this.composer.addPass(new RenderPass(this.scene, this.cameraObj));
-    this.bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.32, 0.55, 0.82);
-    this.composer.addPass(this.bloomPass);
-    this.composer.addPass(new OutputPass());
-    this._useBloom = true;
+    try {
+      this.composer = new EffectComposer(this.renderer);
+      this.composer.addPass(new RenderPass(this.scene, this.cameraObj));
+      this.bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.32, 0.55, 0.82);
+      this.composer.addPass(this.bloomPass);
+      this.composer.addPass(new OutputPass());
+      this._useBloom = true;
+    } catch (e) {
+      console.warn('Post-processing unavailable, rendering directly:', e);
+      this.composer = null;
+      this._useBloom = false;
+    }
   }
 
   applyGraphics() {
@@ -124,7 +134,7 @@ class Game {
     const s = this.settings;
     const pr = Math.min(window.devicePixelRatio || 1, s.get('pixelRatio') || 1.75);
     this.renderer.setPixelRatio(pr);
-    this.composer.setPixelRatio(pr);
+    if (this.composer) this.composer.setPixelRatio(pr);
     const shadows = s.get('shadows');
     if (this.renderer.shadowMap.enabled !== shadows) {
       this.renderer.shadowMap.enabled = shadows;
@@ -148,7 +158,7 @@ class Game {
     this.cameraObj.aspect = w / h;
     this.cameraObj.updateProjectionMatrix();
     this.renderer.setSize(w, h);
-    this.composer.setSize(w, h);
+    if (this.composer) this.composer.setSize(w, h);
   }
 
   /* ---------------- setup ---------------- */
@@ -189,6 +199,13 @@ class Game {
     document.addEventListener('keydown', (e) => {
       if (e.code === 'Escape' && this.panel && this.panel !== 'dead-screen') {
         this.hidePanel(this.panel);
+      }
+      // TAB toggles the phone — handled here (not in _handleKeys) so it also
+      // works while the phone/panel is open, when _handleKeys never runs.
+      if (e.code === 'Tab' && this.state === 'playing' && !this.player.dead) {
+        e.preventDefault();
+        if (this.panel === 'phone') this.hidePanel('phone');
+        else if (!this.panel) this.showPanel('phone');
       }
     });
     this.settings.on('change', () => { /* live-applied in applyGraphics paths */ });
@@ -555,20 +572,20 @@ class Game {
     const playing = this.state === 'playing' && !this.panel;
 
     if (playing) {
-      this._handleKeys(dt);
-      this._updatePlaying(dt);
+      this._safe('keys', () => this._handleKeys(dt));
+      this._safe('update', () => this._updatePlaying(dt));
     } else {
       // menu idle camera + world streaming behind the menu
-      if (this.state === 'menu') this._updateMenuCamera(dt);
-      if (this.state === 'playing' && this.panel === 'custom-screen') this.ui.updatePreview(dt);
+      if (this.state === 'menu') this._safe('menu-camera', () => this._updateMenuCamera(dt));
+      if (this.state === 'playing' && this.panel === 'custom-screen') this._safe('preview', () => this.ui.updatePreview(dt));
     }
 
-    // always-on ambient systems
-    this.world.update(dt);
-    this.time.update(dt);
-    this.effects.update(dt, this.cameraObj.position);
-    this.audio.update(dt);
-    if (this.water) updateWater(this.water, this._elapsed, this.time.sunDir, this.time.skyColor, this.time.nightFactor);
+    // always-on ambient systems (each guarded: one broken system must never black out the frame)
+    this._safe('world', () => this.world.update(dt));
+    this._safe('time', () => this.time.update(dt));
+    this._safe('effects', () => this.effects.update(dt, this.cameraObj.position));
+    this._safe('audio', () => this.audio.update(dt));
+    if (this.water) this._safe('water', () => updateWater(this.water, this._elapsed, this.time.sunDir, this.time.skyColor, this.time.nightFactor));
 
     // marker pulse
     if (this.markerGroup.visible) {
@@ -578,17 +595,40 @@ class Game {
     }
 
     if (this.state === 'playing') {
-      this.audio.setListener(this.cameraObj.position.x, this.cameraObj.position.y, this.cameraObj.position.z);
-      this.multiplayer.update(dt);
+      this._safe('audio-listener', () => this.audio.setListener(this.cameraObj.position.x, this.cameraObj.position.y, this.cameraObj.position.z));
+      this._safe('multiplayer', () => this.multiplayer.update(dt));
     }
 
-    this.renderOnce();
-    this.input.endFrame();
+    this._safe('render', () => this.renderOnce());
+    this._safe('input-end', () => this.input.endFrame());
   };
 
+  _reportError(name, err) {
+    if (!this._errSeen) this._errSeen = new Set();
+    if (this._errSeen.has(name)) return;
+    this._errSeen.add(name);
+    console.error(`[Meridian] ${name} failed:`, err);
+    if (this.ui && this.ui.notify) {
+      this.ui.notify(`⚠ ${name} error: ${(err && err.message) || err} — see console (F12)`, 'warn');
+    }
+  }
+
+  _safe(name, fn) {
+    try { fn(); } catch (err) { this._reportError(name, err); }
+  }
+
   renderOnce() {
-    if (this._useBloom && this.settings.get('bloom')) this.composer.render();
-    else this.renderer.render(this.scene, this.cameraObj);
+    if (this._useBloom && this.composer && this.settings.get('bloom')) {
+      try {
+        this.composer.render();
+        return;
+      } catch (err) {
+        this._useBloom = false;
+        this.composer = null;
+        this._reportError('renderer (bloom disabled)', err);
+      }
+    }
+    this.renderer.render(this.scene, this.cameraObj);
   }
 
   _updateMenuCamera(dt) {
@@ -606,7 +646,6 @@ class Game {
       this.ui.notify(this.camera.mode === 'first' ? 'First-person camera' : 'Third-person camera');
     }
     if (input.justPressed('KeyM')) this.showPanel('map-screen');
-    if (input.justPressed('Tab')) this.showPanel('phone');
     if (input.justPressed('KeyI')) this.ui.openInventory();
     if (input.justPressed('KeyJ')) this.showPanel('missions-screen');
     if (input.justPressed('KeyH') && this.player.inVehicle) this.audio.play('horn', { pos: this.player.pos });

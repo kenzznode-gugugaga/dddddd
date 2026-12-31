@@ -129,6 +129,7 @@ export class UI {
       a.addEventListener('click', () => { this.game.audio.play('click'); this.renderPhonePage(a.getAttribute('data-app')); });
     });
     el('phone-home').addEventListener('click', () => { el('phone-page').innerHTML = '<div class="pp-h">MERIDIAN OS</div><div class="pp-row"><span>Welcome back</span><b>' + escapeHtml(this.game.settings.get('playerName') || 'Player') + '</b></div>'; });
+    el('phone-close')?.addEventListener('click', () => { this.game.audio.play('click'); this.game.hidePanel('phone'); });
     // auth tabs
     document.querySelectorAll('#auth-screen [data-atab]').forEach((t) => {
       t.addEventListener('click', () => {
