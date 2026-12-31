@@ -7,7 +7,16 @@
   <title>MERIDIAN CITY — Open World</title>
   <meta name="description" content="Meridian City: a browser-based open-world metropolitan sandbox. Drive, work, live and survive in a living European-inspired city." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2305070c'/%3E%3Cpath d='M6 26V12l10-6 10 6v14h-6v-9h-8v9z' fill='%23d4af6a'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="/src/style.css" />
+  <!-- Import map fallback: lets the raw source run directly when GitHub Pages
+       serves the repository branch (no build step). The bundled production
+       build ignores it because three.js is inlined into the chunks. -->
+  <script type="importmap">
+    { "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"
+    } }
+  </script>
+  <link rel="stylesheet" href="src/style.css" />
 </head>
 <body>
   <canvas id="game-canvas"></canvas>
@@ -229,6 +238,6 @@
   <div id="vignette" class="vignette"></div>
   <div id="fps" class="fps">60</div>
 
-  <script type="module" src="/src/main.js"></script>
+  <script type="module" src="src/main.js"></script>
 </body>
 </html>
