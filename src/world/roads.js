@@ -1,5 +1,6 @@
 // Road network: a regular grid graph used by traffic AI and GPS routing, plus the
 // per-chunk road surface, lane markings and crosswalks.
+import * as THREE from 'three';
 import { CITY } from './districts.js';
 import { GeomBucket } from '../core/assets.js';
 

@@ -112,7 +112,7 @@ export class World {
   /* ---------------- chunk lifecycle ---------------- */
   unloadChunk(k, ch, keep = false) {
     this.chunks.delete(k);
-    for (const m of ch.meshes) {
+    for (const m of Object.values(ch.meshes)) {
       if (!m) continue;
       this.group.remove(m);
       if (m.geometry) m.geometry.dispose();

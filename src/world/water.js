@@ -106,7 +106,7 @@ export function emitHarborChunk(out, rng, cx, cz) {
   const C = (h) => new THREE.Color(h);
   // quay wall + dock apron
   out.ground.groundQuad(QUAY_X + 20, cz * 192 + 96, 40, 192, 0.1, [0, 0, 5, 24], C(0x5a5e62));
-  out.seawall.box(QUAY_X, 0.2, cz * 192 + 96, 1.2, 3.4, 192, 0, UV, C(0x4a4e52), {});
+  out.props.box(QUAY_X, 0.2, cz * 192 + 96, 1.2, 3.4, 192, 0, UV, C(0x4a4e52), {});
 
   // cranes
   const n = 1 + Math.floor(rng() * 2);

@@ -40,7 +40,7 @@ function emitBuilding(out, rng, district, cx, cz, w, d, h, opts) {
   const vOff = (1 - vScale) * 0.5;
   const sideUV = [uv[0], uv[1] + vOff * (uv[3] - uv[1]), uv[2], uv[1] + (vOff + vScale) * (uv[3] - uv[1])];
 
-  out.facade.box(cx, cy, cz, w, h, d, rot, [sideUV, sideUV, sideUV, sideUV], col,
+  out.facade.box(cx, cy, cz, w, h, d, rot, [sideUV, sideUV, sideUV, sideUV, sideUV, sideUV], col,
     { skip: [false, false, true, true, false, false] });
 
   // Roof slab + parapet.
@@ -154,7 +154,8 @@ export function generateBlockBuildings(out, rng, district, blockI, blockJ, quali
     maybeDoor(out, rng, district, cx, cz, w, d, box);
     // plaza filler
     if (detail && rng() < 0.5) {
-      out.props.push({ kind: 'plaza', x: x0 + S / 2, z: z0 + S / 2, s: inner * 0.4 });
+      const ps = inner * 0.4;
+      out.ground.groundQuad(x0 + S / 2, z0 + S / 2, ps, ps, 0.14, [0, 0, 4, 4], new THREE.Color(district.sidewalk));
     }
     return;
   }

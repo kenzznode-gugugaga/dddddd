@@ -327,7 +327,13 @@ export class GeomBucket {
     const skip = opts.skip || [false, false, false, true, false, false];
     for (let f = 0; f < 6; f++) {
       if (skip[f]) continue;
-      const rect = Array.isArray(uvFaces[0]) ? uvFaces[f] : uvFaces;
+      let rect;
+      if (Array.isArray(uvFaces[0])) {
+        // Per-face rects; tolerate short arrays (e.g. 4 side rects for faces 0,1,4,5).
+        rect = uvFaces[f] !== undefined ? uvFaces[f] : uvFaces[uvFaces.length - 1];
+      } else {
+        rect = uvFaces;
+      }
       const ids = faceVerts[f];
       const n = FACE_NORMALS[f];
       const rn = [n[0] * cos + n[2] * sin, n[1], -n[0] * sin + n[2] * cos];
