@@ -59,7 +59,7 @@ class Game {
     this._elapsed = 0;
     this._disposed = false;
     this._wasDriving = false;
-    this.clock = new THREE.Clock();
+    this._lastNow = performance.now();
 
     this._initRenderer();
     this.settings = new Settings();
@@ -545,7 +545,9 @@ class Game {
   _loop = () => {
     if (this._disposed) return;
     requestAnimationFrame(this._loop);
-    const rawDt = this.clock ? this.clock.getDelta() : 0.016;
+    const nowMs = performance.now();
+    const rawDt = this._lastNow ? (nowMs - this._lastNow) / 1000 : 0.016;
+    this._lastNow = nowMs;
     const dt = clamp(rawDt, 0, 0.05);
     if (dt > 0) this.fpsAvg = damp(this.fpsAvg, 1 / Math.max(rawDt, 1e-4), 4, dt);
     this._elapsed += dt;

@@ -3,7 +3,7 @@
 // multiplayer room panel and account panel.
 import * as THREE from 'three';
 import { el, clamp, formatMoney, escapeHtml } from '../core/utils.js';
-import { CITY, districtAt } from '../world/districts.js';
+import { CITY, DISTRICTS, districtAt } from '../world/districts.js';
 import { CharacterRig, COLOR_SWATCH, HAIR_STYLES, SHIRTS, PANTS, SKIN_TONES } from '../player/character.js';
 import { ITEM_DEFS, VEHICLE_DEALER, PROPERTY_DEFS } from '../systems/economy.js';
 import { VEHICLE_SPECS } from '../vehicles/vehicle.js';
@@ -245,7 +245,7 @@ export class UI {
     el('vignette').style.opacity = clamp(0.25 + g.time.nightFactor * 0.2 + lowHp, 0, 1);
 
     this._drawMinimap();
-    if (this.isOpen('map-screen')) this.drawBigMap();
+    if (this.isOpen('map-screen')) this.drawBigMap(false);
   }
 
   /* ================= maps ================= */
@@ -265,7 +265,7 @@ export class UI {
     // district tints
     const tints = ['#3d4653', '#39435a', '#4a3f33', '#40334a', '#33473c', '#3a4a56', '#4a4558', '#3c4636', '#42402e', '#3d3830', '#2f4450', '#383838'];
     for (let di = 0; di < 12; di++) {
-      const d = districtAtBlockSafe(di);
+      const d = DISTRICTS[di];
       if (!d) continue;
       const [i0, j0, i1, j1] = d.rect;
       x.fillStyle = tints[di % tints.length];
@@ -392,7 +392,7 @@ export class UI {
     ctx.restore();
   }
 
-  drawBigMap() {
+  drawBigMap(refreshMarkers = true) {
     const g = this.game;
     const ctx = this._big;
     const S = 900;
@@ -408,7 +408,7 @@ export class UI {
     ctx.font = '600 13px Inter, sans-serif';
     ctx.textAlign = 'center';
     for (let di = 0; di < 12; di++) {
-      const d = districtAtBlockSafe(di);
+      const d = DISTRICTS[di];
       if (!d) continue;
       const [i0, j0, i1, j1] = d.rect;
       const cx = X(((i0 + i1) / 2) * 96 + 48), cz = X(((j0 + j1) / 2) * 96 + 48);
