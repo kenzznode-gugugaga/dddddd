@@ -1,0 +1,22 @@
+{
+  "name": "meridian-city",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Meridian City — a browser-based open-world metropolitan sandbox built with Three.js",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "deploy": "npm run build && gh-pages -d dist",
+    "server": "node server/server.cjs"
+  },
+  "dependencies": {
+    "three": "^0.188.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "vite": "^5.4.10",
+    "gh-pages": "^6.2.0"
+  }
+}
