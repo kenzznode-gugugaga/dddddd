@@ -26,12 +26,14 @@ export class CameraController {
     this.orbitHeight = 1.55;
     this._scratch = [];
     this._initialized = false;
+    this._colDist = undefined;
   }
 
   setMode(m) {
     if (this.mode === m) return;
     this.mode = m;
     this.transition = 0;
+    this._colDist = undefined;
   }
 
   addShake(amount) {
@@ -44,6 +46,7 @@ export class CameraController {
     this.yaw = heading + Math.PI;
     this.transition = 0;
     this._initialized = false;
+    this._colDist = undefined;
   }
 
   update(dt, input) {
@@ -92,7 +95,7 @@ export class CameraController {
     const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
     const dir = new THREE.Vector3(Math.sin(this.yaw) * cp, sp, Math.cos(this.yaw) * cp);
     let desired = look.clone().addScaledVector(dir, this.dist);
-    desired = this.resolveCollision(look, desired);
+    desired = this.resolveCollision(look, desired, dt);
 
     if (!this._initialized || this.transition < 0.15) {
       this.curPos.copy(desired);
@@ -132,14 +135,14 @@ export class CameraController {
     this._initialized = true;
   }
 
-  resolveCollision(from, to) {
+  resolveCollision(from, to, dt = 0.016) {
     const g = this.game;
     if (!g.colliders) return to;
     const dir = to.clone().sub(from);
     const len = dir.length();
     if (len < 0.01) return to;
     dir.divideScalar(len);
-    const steps = 10;
+    const steps = clamp(Math.ceil(len / 0.3), 8, 28);
     let best = len;
     for (let i = 1; i <= steps; i++) {
       const d = (i / steps) * len;
@@ -150,6 +153,10 @@ export class CameraController {
       let blocked = false;
       for (const c of hits) {
         if (c.y0 !== undefined && (py < c.y0 || py > c.y1)) continue;
+        // Skip small props (streetlights, traffic lights, hydrants, ...):
+        // they are everywhere along streets and would make the camera
+        // strobe in/out as they pass through the orbit ray.
+        if ((c.maxX - c.minX) < 1.1 && (c.maxZ - c.minZ) < 1.1) continue;
         blocked = true; break;
       }
       if (blocked) { best = Math.max(0.5, d - 0.4); break; }
@@ -165,7 +172,20 @@ export class CameraController {
         }
       }
     }
-    return from.clone().addScaledVector(dir, best);
+    // Never let the camera collapse into the character, and ease the
+    // distance back out slowly after an obstruction passes — pulling in
+    // is instant (avoids clipping walls), pushing out is damped so the
+    // camera doesn't strobe/vibrate as props cross the orbit ray.
+    const minDist = Math.min(g.interiorActive ? 1.0 : 1.6, len);
+    best = clamp(best, minDist, len);
+    if (this._colDist === undefined || this._colDist > len) {
+      this._colDist = best;
+    } else if (best < this._colDist) {
+      this._colDist = best;
+    } else {
+      this._colDist = damp(this._colDist, best, 2.4, dt);
+    }
+    return from.clone().addScaledVector(dir, this._colDist);
   }
 
   // Movement forward on the ground plane = from camera toward focus.
