@@ -195,22 +195,28 @@ class Game {
   }
 
   async _boot() {
-    this.ui.setLoad(20, 'BUILDING MATERIALS');
-    await this._frame();
-    this.ui.setLoad(45, 'POURING CONCRETE');
-    await this._frame();
-    // warm up a few chunks around spawn
-    this.world.setQuality(this.settings.get('quality'));
-    this.ui.setLoad(70, 'STREAMING THE CITY');
-    for (let i = 0; i < 6; i++) { this.world.update(0.016); await this._frame(); }
-    this.ui.setLoad(92, 'WAKING THE CITIZENS');
-    await this._frame();
-    await this._refreshMenuSave();
-    this.ui.setLoad(100, 'WELCOME TO MERIDIAN CITY');
-    this.ui.hideLoading();
-    this.state = 'menu';
-    this.ui.showMenu();
-    this._loop();
+    try {
+      this.ui.setLoad(20, 'BUILDING MATERIALS');
+      await this._frame();
+      this.ui.setLoad(45, 'POURING CONCRETE');
+      await this._frame();
+      // warm up a few chunks around spawn
+      this.world.setQuality(this.settings.get('quality'));
+      this.ui.setLoad(70, 'STREAMING THE CITY');
+      for (let i = 0; i < 6; i++) { this.world.update(0.016); await this._frame(); }
+      this.ui.setLoad(92, 'WAKING THE CITIZENS');
+      await this._frame();
+      await this._refreshMenuSave();
+      this.ui.setLoad(100, 'WELCOME TO MERIDIAN CITY');
+      this.ui.hideLoading();
+      window.__meridianBooted = true;
+      this.state = 'menu';
+      this.ui.showMenu();
+      this._loop();
+    } catch (err) {
+      console.error('Boot failed:', err);
+      if (window.__showBootError) window.__showBootError(String((err && (err.stack || err.message)) || err));
+    }
   }
 
   _frame() { return new Promise((r) => requestAnimationFrame(r)); }

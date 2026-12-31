@@ -7,14 +7,53 @@
   <title>MERIDIAN CITY — Open World</title>
   <meta name="description" content="Meridian City: a browser-based open-world metropolitan sandbox. Drive, work, live and survive in a living European-inspired city." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2305070c'/%3E%3Cpath d='M6 26V12l10-6 10 6v14h-6v-9h-8v9z' fill='%23d4af6a'/%3E%3C/svg%3E" />
-  <!-- Import map fallback: lets the raw source run directly when GitHub Pages
-       serves the repository branch (no build step). The bundled production
-       build ignores it because three.js is inlined into the chunks. -->
+  <!-- Import map: lets the raw source run directly when GitHub Pages serves
+       the repository branch (no build step). Three.js + addons are vendored
+       under src/vendor/ so nothing depends on a CDN. The bundled production
+       build ignores this because three.js is inlined into the chunks. -->
   <script type="importmap">
     { "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"
+        "three": "src/vendor/three/build/three.module.js",
+        "three/addons/": "src/vendor/three/examples/jsm/"
     } }
+  </script>
+  <script>
+    // Boot error surface: any failure while the loading screen is up is shown
+    // on it, so problems are diagnosable from a screenshot.
+    (function () {
+      var msgs = [];
+      function show(msg) {
+        if (msgs.indexOf(msg) >= 0) return;
+        msgs.push(msg);
+        var box = document.getElementById('load-error');
+        var st = document.getElementById('load-status');
+        if (box) { box.style.display = 'block'; box.textContent = msgs.join('\n'); }
+        if (st) st.textContent = 'ERROR — DETAILS BELOW';
+      }
+      window.__showBootError = show;
+      window.addEventListener('error', function (e) {
+        var loading = document.getElementById('loading');
+        if (!loading || !loading.classList.contains('visible')) return;
+        var target = e.target;
+        var url = target && (target.src || target.href);
+        if (url && /main\.js|vendor|three/.test(url)) show('Failed to load: ' + url);
+        else if (e.message) show(e.message);
+      }, true);
+      window.addEventListener('unhandledrejection', function (e) {
+        var loading = document.getElementById('loading');
+        if (loading && loading.classList.contains('visible')) {
+          show('Error: ' + ((e.reason && (e.reason.stack || e.reason.message)) || e.reason));
+        }
+      });
+      setTimeout(function () {
+        if (window.__meridianBooted) return;
+        var st = document.getElementById('load-status');
+        var loading = document.getElementById('loading');
+        if (st && loading && loading.classList.contains('visible') && !msgs.length) {
+          st.textContent = 'TAKING LONG — HARD REFRESH (Ctrl+Shift+R)';
+        }
+      }, 20000);
+    })();
   </script>
   <link rel="stylesheet" href="src/style.css" />
 </head>
