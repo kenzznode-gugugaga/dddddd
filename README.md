@@ -94,6 +94,16 @@ VITE_AUTH_SERVER=https://your-service.example.com npm run build
 GitHub Actions exposes the same as repository variables
 (`vars.VITE_MP_SERVER`, `vars.VITE_AUTH_SERVER`).
 
+## Deployment modes
+
+The site works in two ways:
+
+1. **Bundled (recommended):** Settings → Pages → Source = *GitHub Actions*.
+   The workflow builds `dist/` and publishes it; everything is self-contained.
+2. **Branch fallback:** if Pages is set to serve the `main` branch, the raw
+   source runs directly — `index.html` uses relative paths plus a Three.js
+   import map (CDN), and `.nojekyll` disables Jekyll processing.
+
 ## Development
 
 ```bash
