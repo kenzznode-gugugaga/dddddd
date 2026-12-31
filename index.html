@@ -1,231 +1,234 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Do Not Look</title>
-  <style>
-    :root { color-scheme: dark; }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0; min-height: 100vh; overflow: hidden;
-      display: grid; place-items: center; background: #020202; color: #eee;
-      font-family: Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif;
-    }
-    #intro { position: relative; z-index: 2; width: min(500px, 88vw); padding: 38px 28px; text-align: center; border: 1px solid #3b0000; background: linear-gradient(135deg, #130000e8, #060606e8); box-shadow: 0 0 60px #36000080; }
-    #intro h1 { margin: 0 0 10px; color: #e32929; font-size: clamp(35px, 7vw, 66px); letter-spacing: 5px; text-shadow: 0 0 18px #920000; }
-    #intro p { margin: 0 0 28px; color: #b9a9a9; font: 14px/1.6 Arial, sans-serif; }
-    #start {
-      padding: 18px 28px; border: 1px solid #7a0000; border-radius: 4px;
-      background: #120000; color: #ff4242; font: 22px inherit; letter-spacing: 2px;
-      cursor: pointer; box-shadow: 0 0 28px #680000; transition: transform .15s;
-    }
-    #start:hover { transform: scale(1.06); }
-    #warning { position: fixed; bottom: 24px; font: 13px Arial, sans-serif; opacity: .55; }
-    #scene { display: none; position: fixed; inset: 0; place-items: center; }
-    #scene.active { display: grid; }
-    #message {
-      z-index: 2; margin: 0; text-align: center; color: #d30000;
-      font-size: clamp(52px, 12vw, 190px); letter-spacing: 8px; text-shadow: 4px 0 #2b0000, -4px 0 #fff1f1;
-      transition: opacity .55s ease, transform .55s ease;
-    }
-    #face {
-      position: absolute; width: min(62vw, 580px); aspect-ratio: 1; border-radius: 50%;
-      background: radial-gradient(ellipse at 33% 42%, #050505 0 10%, transparent 11%),
-                  radial-gradient(ellipse at 67% 42%, #050505 0 10%, transparent 11%),
-                  radial-gradient(ellipse at 50% 68%, #150000 0 8%, transparent 9%),
-                  radial-gradient(circle at 50% 48%, #c8c8c8, #424242 42%, #080808 72%);
-      filter: contrast(1.7) grayscale(1); opacity: 0; animation: emerge 8.5s ease-in forwards;
-    }
-    .scanlines { position: absolute; inset: 0; pointer-events: none; opacity: .28;
-      background: repeating-linear-gradient(0deg, transparent 0 3px, #000 4px 5px); }
-    #glitch { position: fixed; inset: 0; background: #9c0000; opacity: 0; pointer-events: none; transition: opacity .15s; }
-    #glitch.show { opacity: .55; }
-    #countdown { position: fixed; top: 9vh; z-index: 3; color: #aaa; font: 15px monospace; letter-spacing: 4px; opacity: 0; transition: opacity .8s; }
-    #countdown.show { opacity: .75; }
-    #rec { position: fixed; right: 24px; top: 22px; z-index: 4; color: #d90000; font: 13px Arial, sans-serif; letter-spacing: 2px; opacity: 0; }
-    #rec.show { opacity: .9; }
-    #rec::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; background: #e00000; animation: pulse 1.3s ease-in-out infinite; }
-    #eyes { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 1s ease; }
-    #eyes.show { opacity: 1; }
-    .eye { position: absolute; width: 42px; height: 18px; border-radius: 50%; background: #d7b7a2; box-shadow: 0 0 12px #8c0000; transform: rotate(var(--r)); }
-    .eye::after { content: ''; position: absolute; left: 38%; top: 18%; width: 25%; aspect-ratio: 1; border-radius: 50%; background: #080000; box-shadow: 0 0 8px #f00000; animation: stare 1.8s ease-in-out infinite; }
-    #mute { display: none; position: fixed; z-index: 12; right: 18px; bottom: 18px; border: 1px solid #555; background: #111c; color: #ddd; padding: 9px 12px; cursor: pointer; font: 12px Arial, sans-serif; }
-    #mute.show { display: block; }
-    #original-jumpscare { display: none; position: fixed; inset: 0; z-index: 10; overflow: hidden; background: #030303; place-items: center; }
-    #original-jumpscare.active { display: grid; }
-    #original-jumpscare::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 52%, #260000 0%, #080000 34%, #000 76%); animation: darken .75s ease-out forwards; }
-    .demon { position: relative; z-index: 1; width: clamp(300px, 43vw, 560px); aspect-ratio: .82; border-radius: 49% 43% 47% 42%; background: radial-gradient(ellipse at 44% 23%, #79746f 0 4%, #302d2b 22%, #121212 56%, #020202 84%), radial-gradient(ellipse at 50% 78%, #180000, transparent 46%); box-shadow: 0 0 80px 20px #4e0000, inset 35px 0 55px #000; filter: contrast(1.3); }
-    #original-jumpscare.active .demon { animation: lunge .68s cubic-bezier(.05,.8,.2,1) forwards; }
-    #original-jumpscare.prelude .demon { opacity: 0; animation: none; }
-    #original-jumpscare.left .demon { transform-origin: left center; }
-    #original-jumpscare.right .demon { transform-origin: right center; }
-    .crack { position: absolute; z-index: 3; width: 3px; height: 130vh; background: #d6d6d6; box-shadow: 0 0 12px #fff; opacity: 0; transform: rotate(37deg); }
-    .crack::before, .crack::after { content: ''; position: absolute; width: 2px; height: 45vh; background: #d6d6d6; top: 35%; transform-origin: top; }
-    .crack::before { transform: rotate(54deg); }.crack::after { transform: rotate(-62deg); }
-    .crack.show { animation: crack .32s ease-out forwards; }
-    .demon::before, .demon::after { content: ''; position: absolute; top: 31%; width: 18%; height: 9%; border-radius: 54% 46% 62% 38%; background: radial-gradient(circle at 55% 48%, #690000 0 13%, #030000 15% 61%, #170000 100%); box-shadow: 0 0 17px 4px #720000, inset 0 0 15px #000; }
-    .demon::before { left: 19%; transform: rotate(-18deg); }
-    .demon::after { right: 17%; top: 34%; transform: rotate(12deg) scale(.8); }
-    .mouth { position: absolute; left: 27%; bottom: 15%; width: 45%; height: 28%; border-radius: 42% 38% 47% 45%; background: radial-gradient(ellipse at 50% 3%, #3d0000, #050000 44%, #000 78%); box-shadow: inset 0 10px 15px #250000, 0 0 18px #000; transform: rotate(-3deg); }
-    .mouth::before { content: ''; position: absolute; left: 13%; right: 13%; top: 9%; height: 22%; background: repeating-linear-gradient(90deg, #b8aa91 0 8%, #160b08 9% 13%); clip-path: polygon(0 0, 100% 0, 91% 100%, 76% 63%, 61% 100%, 45% 60%, 28% 100%, 11% 63%); opacity: .8; }
-    @keyframes emerge { 0% { transform: scale(.2); filter: brightness(.08) contrast(2); opacity: .05; } 65% { opacity: .18; } 100% { transform: scale(1.55); opacity: .85; } }
-    @keyframes pulse { 50% { opacity: .25; transform: scale(.75); } }
-    @keyframes lunge { from { transform: scale(.05) rotate(-4deg); filter: brightness(.05) contrast(2); } 58% { transform: scale(1.33) rotate(3deg); filter: brightness(1.25) contrast(2); } to { transform: scale(1.15) rotate(-1deg); filter: brightness(.88) contrast(1.75); } }
-    @keyframes darken { to { background: radial-gradient(ellipse at 50% 52%, #570000 0%, #120000 29%, #000 72%); } }
-    @keyframes crack { 0% { opacity: 0; transform: scale(.1) rotate(37deg); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.1) rotate(37deg); } }
-    @keyframes stare { 50% { transform: translateX(7px); background: #d50000; } }
-  </style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#05070c" />
+  <title>MERIDIAN CITY — Open World</title>
+  <meta name="description" content="Meridian City: a browser-based open-world metropolitan sandbox. Drive, work, live and survive in a living European-inspired city." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2305070c'/%3E%3Cpath d='M6 26V12l10-6 10 6v14h-6v-9h-8v9z' fill='%23d4af6a'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/src/style.css" />
 </head>
 <body>
-  <section id="intro">
-    <h1>DO NOT LOOK</h1>
-    <p>An interactive horror experience. Use headphones for the full atmosphere.</p>
-    <button id="start">BEGIN EXPERIENCE</button>
-  </section>
-  <div id="warning">Use responsibly — not for people sensitive to sudden scares.</div>
-  <main id="scene" aria-live="assertive">
-    <div id="face" aria-hidden="true"></div><div class="scanlines" aria-hidden="true"></div>
-    <h1 id="message">I SEE YOU</h1>
-  </main>
-  <div id="glitch"></div>
-  <div id="countdown">WAITING...</div>
-  <div id="rec">REC • FRONT CAMERA</div>
-  <div id="original-jumpscare" aria-hidden="true"><div class="crack"></div><div class="demon"><div class="mouth"></div></div></div>
-  <audio id="scream-audio" preload="auto" src="scream.mp3"></audio>
-  <div id="eyes" aria-hidden="true">
-    <i class="eye" style="left:7%;top:17%;--r:-20deg"></i><i class="eye" style="left:26%;top:11%;--r:12deg"></i><i class="eye" style="left:68%;top:14%;--r:-8deg"></i><i class="eye" style="left:84%;top:26%;--r:18deg"></i>
-    <i class="eye" style="left:12%;top:51%;--r:8deg"></i><i class="eye" style="left:36%;top:39%;--r:-15deg"></i><i class="eye" style="left:76%;top:47%;--r:11deg"></i><i class="eye" style="left:55%;top:71%;--r:-8deg"></i>
-    <i class="eye" style="left:20%;top:82%;--r:18deg"></i><i class="eye" style="left:88%;top:79%;--r:-13deg"></i><i class="eye" style="left:43%;top:88%;--r:5deg"></i><i class="eye" style="left:61%;top:25%;--r:-18deg"></i>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- ============ LOADING ============ -->
+  <div id="loading" class="screen visible">
+    <div class="load-inner">
+      <div class="logo-mark">MERIDIAN<span>CITY</span></div>
+      <div class="load-bar"><div id="load-fill"></div></div>
+      <div id="load-status" class="load-status">INITIALIZING ENGINE</div>
+      <div class="load-hint">A living metropolitan sandbox &middot; best experienced with keyboard &amp; mouse</div>
+    </div>
   </div>
-  <button id="mute" type="button">MUTE SOUND</button>
-  <script>
-    const start = document.querySelector('#start');
-    const scene = document.querySelector('#scene');
-    const warning = document.querySelector('#warning');
-    const message = document.querySelector('#message');
-    const glitch = document.querySelector('#glitch');
-    const jumpscare = document.querySelector('#original-jumpscare');
-    const countdown = document.querySelector('#countdown');
-    const rec = document.querySelector('#rec');
-    const mute = document.querySelector('#mute');
-    const crack = document.querySelector('.crack');
-    const screamAudio = document.querySelector('#scream-audio');
-    const eyes = document.querySelector('#eyes');
-    let muted = false;
-    let audio;
 
-    function creepyTone() {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return;
-      audio = new AudioCtx();
-      const osc = audio.createOscillator(), gain = audio.createGain();
-      osc.type = 'sawtooth'; osc.frequency.setValueAtTime(53, audio.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(23, audio.currentTime + 9);
-      gain.gain.setValueAtTime(.001, audio.currentTime);
-      gain.gain.exponentialRampToValueAtTime(.04, audio.currentTime + .9);
-      gain.gain.exponentialRampToValueAtTime(.001, audio.currentTime + 9.4);
-      osc.connect(gain).connect(audio.destination); osc.start(); osc.stop(audio.currentTime + 9.5);
-    }
+  <!-- ============ MAIN MENU ============ -->
+  <div id="main-menu" class="screen">
+    <div class="menu-bg"></div>
+    <div class="menu-top">
+      <div class="logo-mark big">MERIDIAN<span>CITY</span></div>
+      <div class="menu-tag">OPEN WORLD &middot; LIFE SIMULATION &middot; SANDBOX</div>
+    </div>
+    <nav class="menu-list">
+      <button class="menu-btn" id="btn-new-game"><i>01</i><span>NEW GAME</span><em>Start a new life in Meridian City</em></button>
+      <button class="menu-btn" id="btn-continue"><i>02</i><span>CONTINUE</span><em>Resume your saved story</em></button>
+      <button class="menu-btn" id="btn-multiplayer"><i>03</i><span>MULTIPLAYER</span><em>Private rooms &middot; up to 8 players</em></button>
+      <button class="menu-btn" id="btn-auth"><i>04</i><span>ACCOUNT</span><em>Sign in — optional, saves work offline</em></button>
+      <button class="menu-btn" id="btn-customization"><i>05</i><span>CHARACTER</span><em>Face, hair, clothing &amp; accessories</em></button>
+      <button class="menu-btn" id="btn-settings"><i>06</i><span>SETTINGS</span><em>Graphics, audio &amp; controls</em></button>
+      <button class="menu-btn" id="btn-credits"><i>07</i><span>CREDITS</span><em>About the project</em></button>
+    </nav>
+    <div class="menu-foot">
+      <span id="menu-save-info">No save data found</span>
+      <span class="ver">v1.0.0</span>
+    </div>
+  </div>
 
-    function heartbeat() {
-      if (!audio) return;
-      [0, .18].forEach(offset => {
-        const osc = audio.createOscillator(), gain = audio.createGain();
-        osc.type = 'sine'; osc.frequency.value = 58;
-        gain.gain.setValueAtTime(.001, audio.currentTime + offset);
-        gain.gain.exponentialRampToValueAtTime(.11, audio.currentTime + offset + .02);
-        gain.gain.exponentialRampToValueAtTime(.001, audio.currentTime + offset + .15);
-        osc.connect(gain).connect(audio.destination); osc.start(audio.currentTime + offset); osc.stop(audio.currentTime + offset + .17);
-      });
-    }
+  <!-- ============ HUD ============ -->
+  <div id="hud" class="hidden">
+    <div class="hud-tl">
+      <div class="hud-stat money" id="hud-money">$2,500</div>
+      <div class="hud-stat" id="hud-bank">$0</div>
+      <div class="hud-wanted" id="hud-wanted"></div>
+    </div>
+    <div class="hud-tr">
+      <div class="hud-clock"><span id="hud-time">08:00</span><span id="hud-date">MON 12 JAN</span></div>
+      <div class="hud-weather" id="hud-weather">CLEAR</div>
+    </div>
+    <div class="hud-bl">
+      <div class="bar"><label>HP</label><div class="track"><div id="bar-health"></div></div></div>
+      <div class="bar"><label>STA</label><div class="track"><div id="bar-stamina"></div></div></div>
+      <div class="bar"><label>ARM</label><div class="track"><div id="bar-armor"></div></div></div>
+    </div>
+    <div class="hud-br">
+      <div id="hud-vehicle" class="hud-vehicle hidden">
+        <div class="veh-speed"><b id="veh-speed">0</b><span>km/h</span></div>
+        <div class="bar small"><label>RPM</label><div class="track"><div id="bar-rpm"></div></div></div>
+        <div class="bar small"><label>DMG</label><div class="track"><div id="bar-damage"></div></div></div>
+        <div class="veh-name" id="veh-name">SEDAN</div>
+      </div>
+      <div id="hud-district" class="hud-district">CENTRAL BUSINESS DISTRICT</div>
+    </div>
+    <div id="minimap-wrap"><canvas id="minimap" width="260" height="260"></canvas><div class="minimap-ring"></div></div>
+    <div id="hud-prompt" class="hud-prompt hidden"></div>
+    <div id="hud-objective" class="hud-objective hidden"></div>
+    <div id="hud-notify" class="hud-notify"></div>
+    <div id="hud-toast" class="hud-toast hidden"></div>
+    <div id="hud-interact" class="hud-interact hidden"></div>
+  </div>
 
-    function whisper(text) {
-      message.style.opacity = '0';
-      setTimeout(() => { message.textContent = text; message.style.opacity = '1'; narrate(text, 0); }, 420);
-    }
+  <!-- ============ FULL MAP ============ -->
+  <div id="map-screen" class="screen overlay hidden">
+    <div class="panel map-panel">
+      <header class="panel-head"><h2>CITY MAP</h2><button class="close" data-close="map-screen">ESC</button></header>
+      <div class="map-body">
+        <canvas id="bigmap" width="900" height="900"></canvas>
+        <aside class="map-side">
+          <div class="side-block"><h3>DISTRICT</h3><div id="map-district-name" class="side-big">—</div><div id="map-district-desc" class="side-desc"></div></div>
+          <div class="side-block"><h3>MARKERS</h3><div id="map-markers"></div></div>
+          <div class="side-block"><h3>ROUTE</h3><div id="map-route-info" class="side-desc">Select a destination marker to plot a GPS route.</div><button id="btn-clear-route" class="ghost-btn">CLEAR ROUTE</button></div>
+        </aside>
+      </div>
+    </div>
+  </div>
 
-    function narrate(text, delay = 420) {
-      if (!('speechSynthesis' in window) || muted) return;
-      setTimeout(() => {
-        const line = new SpeechSynthesisUtterance(text);
-        line.lang = 'en-US'; line.rate = .92; line.pitch = .42; line.volume = .72;
-        speechSynthesis.speak(line);
-      }, delay);
-    }
+  <!-- ============ PHONE ============ -->
+  <div id="phone" class="screen overlay hidden">
+    <div class="phone-frame">
+      <div class="phone-notch"></div>
+      <div class="phone-status"><span id="phone-time">08:00</span><span class="phone-icons">5G &#9646; 82%</span></div>
+      <div class="phone-apps">
+        <button class="app" data-app="bank"><b>&#36;</b><span>Bank</span></button>
+        <button class="app" data-app="jobs"><b>&#9874;</b><span>Jobs</span></button>
+        <button class="app" data-app="property"><b>&#8962;</b><span>Property</span></button>
+        <button class="app" data-app="contacts"><b>&#9742;</b><span>Contacts</span></button>
+        <button class="app" data-app="photos"><b>&#128247;</b><span>Photos</span></button>
+        <button class="app" data-app="notes"><b>&#128221;</b><span>Notes</span></button>
+      </div>
+      <div class="phone-page" id="phone-page"></div>
+      <button class="phone-home" id="phone-home">—</button>
+    </div>
+  </div>
 
-    function scream() {
-      if (!audio || muted) return;
-      const now = audio.currentTime;
-      const master = audio.createGain();
-      master.gain.setValueAtTime(.001, now);
-      master.gain.exponentialRampToValueAtTime(.16, now + .06);
-      master.gain.exponentialRampToValueAtTime(.001, now + 1.25);
-      master.connect(audio.destination);
-      [220, 345, 510].forEach((freq, i) => {
-        const osc = audio.createOscillator(), gain = audio.createGain();
-        osc.type = i === 1 ? 'sawtooth' : 'square';
-        osc.frequency.setValueAtTime(freq, now);
-        osc.frequency.exponentialRampToValueAtTime(freq * 2.4, now + .35);
-        osc.frequency.exponentialRampToValueAtTime(freq * .72, now + 1.15);
-        gain.gain.value = .18;
-        osc.connect(gain).connect(master); osc.start(now); osc.stop(now + 1.26);
-      });
-      const buffer = audio.createBuffer(1, audio.sampleRate * 1.2, audio.sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
-      const noise = audio.createBufferSource(), filter = audio.createBiquadFilter();
-      filter.type = 'bandpass'; filter.frequency.value = 1800; filter.Q.value = 1.4;
-      noise.buffer = buffer; noise.connect(filter).connect(master); noise.start(now);
-    }
+  <!-- ============ SETTINGS ============ -->
+  <div id="settings-screen" class="screen overlay hidden">
+    <div class="panel settings-panel">
+      <header class="panel-head"><h2>SETTINGS</h2><button class="close" data-close="settings-screen">ESC</button></header>
+      <div class="settings-tabs">
+        <button class="tab active" data-tab="graphics">GRAPHICS</button>
+        <button class="tab" data-tab="audio">AUDIO</button>
+        <button class="tab" data-tab="controls">CONTROLS</button>
+        <button class="tab" data-tab="gameplay">GAMEPLAY</button>
+      </div>
+      <div class="settings-body" id="settings-body"></div>
+    </div>
+  </div>
 
-    start.addEventListener('click', () => {
-      start.closest('#intro').remove(); warning.remove(); scene.classList.add('active'); creepyTone(); mute.classList.add('show');
-      narrate('I see you.', 500);
-      setTimeout(() => { whisper('DO NOT TURN AROUND'); heartbeat(); }, 2200);
-      setTimeout(() => { rec.classList.add('show'); whisper('I CAN SEE YOU'); heartbeat(); }, 3800);
-      setTimeout(() => { eyes.classList.add('show'); whisper('SOMETHING IS BEHIND YOU'); countdown.textContent = '09 : 08 : 07'; countdown.classList.add('show'); heartbeat(); }, 5200);
-      setTimeout(() => { whisper('DO NOT MOVE'); countdown.textContent = '06 : 05 : 04'; heartbeat(); }, 7000);
-      setTimeout(() => { whisper('IT IS RIGHT HERE'); countdown.textContent = '03 : 02 : 01'; heartbeat(); }, 8700);
-      setTimeout(() => { narrate('Hahahaha... hahahaha... hahahahahahahaha.', 0); }, 9900);
-      setTimeout(() => { message.style.opacity = '0'; rec.style.opacity = '0'; countdown.style.opacity = '0'; }, 10300);
-      const surpriseDelay = 11000 + Math.floor(Math.random() * 3800);
-      setTimeout(() => {
-        message.style.display = 'none';
-        countdown.style.display = 'none';
-        glitch.classList.add('show');
-        jumpscare.classList.add('active', 'prelude');
-        crack.classList.add('show');
-      }, surpriseDelay - 220);
-      setTimeout(() => {
-        jumpscare.classList.add(Math.random() > .5 ? 'left' : 'right');
-        jumpscare.classList.remove('prelude');
-        screamAudio.currentTime = 0;
-        screamAudio.volume = .72;
-        if (!muted) screamAudio.play().catch(() => scream());
-        document.body.requestFullscreen?.().catch(() => {});
-      }, surpriseDelay);
-    });
-    mute.addEventListener('click', () => {
-      muted = !muted;
-      speechSynthesis.cancel();
-      if (audio) (muted ? audio.suspend() : audio.resume()).catch(() => {});
-      screamAudio.muted = muted;
-      mute.textContent = muted ? 'UNMUTE SOUND' : 'MUTE SOUND';
-    });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') document.exitFullscreen?.(); });
-  </script>
+  <!-- ============ CHARACTER ============ -->
+  <div id="custom-screen" class="screen overlay hidden">
+    <div class="panel custom-panel">
+      <header class="panel-head"><h2>CHARACTER</h2><button class="close" data-close="custom-screen">ESC</button></header>
+      <div class="custom-body">
+        <div class="custom-preview"><canvas id="custom-canvas" width="360" height="520"></canvas></div>
+        <div class="custom-controls" id="custom-controls"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ INVENTORY ============ -->
+  <div id="inventory-screen" class="screen overlay hidden">
+    <div class="panel inv-panel">
+      <header class="panel-head"><h2>INVENTORY</h2><button class="close" data-close="inventory-screen">ESC</button></header>
+      <div class="inv-body">
+        <div class="inv-grid" id="inv-grid"></div>
+        <div class="inv-detail" id="inv-detail"><div class="inv-empty">Select an item</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MISSIONS ============ -->
+  <div id="missions-screen" class="screen overlay hidden">
+    <div class="panel miss-panel">
+      <header class="panel-head"><h2>MISSIONS</h2><button class="close" data-close="missions-screen">ESC</button></header>
+      <div class="miss-body" id="miss-list"></div>
+    </div>
+  </div>
+
+  <!-- ============ MULTIPLAYER ============ -->
+  <div id="mp-screen" class="screen overlay hidden">
+    <div class="panel mp-panel">
+      <header class="panel-head"><h2>MULTIPLAYER</h2><button class="close" data-close="mp-screen">ESC</button></header>
+      <div class="mp-body">
+        <div class="mp-status" id="mp-status">Offline — single player</div>
+        <div class="mp-row"><input id="mp-name" placeholder="Display name" maxlength="16" /></div>
+        <div class="mp-row"><button class="ghost-btn" id="mp-create">CREATE PRIVATE ROOM</button></div>
+        <div class="mp-row mp-join"><input id="mp-code" placeholder="ROOM CODE" maxlength="6" /><button class="ghost-btn" id="mp-join">JOIN</button></div>
+        <div class="mp-room hidden" id="mp-room">
+          <div class="mp-code">CODE <b id="mp-room-code">------</b></div>
+          <div class="mp-players" id="mp-players"></div>
+          <div class="mp-hint">Share the code with friends. Up to 8 players per room.</div>
+        </div>
+        <div class="mp-note" id="mp-note">Multiplayer streams player position, animation and vehicles over a WebSocket relay. Configure <code>VITE_MP_SERVER</code> with your free-tier server URL — see README.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ AUTH ============ -->
+  <div id="auth-screen" class="screen overlay hidden">
+    <div class="panel auth-panel">
+      <header class="panel-head"><h2>ACCOUNT</h2><button class="close" data-close="auth-screen">ESC</button></header>
+      <div class="auth-body">
+        <div class="auth-tabs"><button class="tab active" data-atab="login">LOGIN</button><button class="tab" data-atab="register">REGISTER</button></div>
+        <div class="mp-row"><input id="auth-user" placeholder="Username" maxlength="20" /></div>
+        <div class="mp-row"><input id="auth-pass" type="password" placeholder="Password" maxlength="64" /></div>
+        <div class="mp-row"><button class="ghost-btn" id="auth-submit">LOGIN</button></div>
+        <div class="auth-msg" id="auth-msg"></div>
+        <div class="mp-note">Accounts are handled by the optional backend. Single-player saves work fully offline with no account.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ PAUSE ============ -->
+  <div id="pause-screen" class="screen overlay hidden">
+    <div class="panel pause-panel">
+      <h2>PAUSED</h2>
+      <div class="pause-list">
+        <button class="menu-btn small" id="pause-resume"><span>RESUME</span></button>
+        <button class="menu-btn small" id="pause-map"><span>MAP</span></button>
+        <button class="menu-btn small" id="pause-missions"><span>MISSIONS</span></button>
+        <button class="menu-btn small" id="pause-settings"><span>SETTINGS</span></button>
+        <button class="menu-btn small" id="pause-save"><span>SAVE GAME</span></button>
+        <button class="menu-btn small" id="pause-quit"><span>QUIT TO MENU</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ CREDITS ============ -->
+  <div id="credits-screen" class="screen overlay hidden">
+    <div class="panel credits-panel">
+      <header class="panel-head"><h2>CREDITS</h2><button class="close" data-close="credits-screen">ESC</button></header>
+      <div class="credits-body">
+        <div class="logo-mark">MERIDIAN<span>CITY</span></div>
+        <p>A browser-based open-world metropolitan sandbox.</p>
+        <div class="credits-cols">
+          <div><h4>ENGINE</h4><p>Three.js &middot; WebGL 2<br>Custom streaming &amp; LOD system</p></div>
+          <div><h4>SYSTEMS</h4><p>Procedural city &middot; NPC simulation<br>Vehicle physics &middot; Weather &amp; seasons</p></div>
+          <div><h4>DEPLOYMENT</h4><p>Static build on GitHub Pages<br>Optional WebSocket multiplayer relay</p></div>
+        </div>
+        <p class="credits-fine">All geometry, textures and audio are generated procedurally at runtime. No third-party assets are shipped. Build v1.0.0</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ DEATH / BOUSTED ============ -->
+  <div id="dead-screen" class="screen hidden">
+    <div class="dead-inner"><h1 id="dead-title">YOU DIED</h1><p id="dead-sub">Respawning at the nearest hospital.</p><button id="btn-respawn" class="ghost-btn">RESPAWN</button></div>
+  </div>
+
+  <div id="fade" class="fade"></div>
+  <div id="vignette" class="vignette"></div>
+  <div id="fps" class="fps">60</div>
+
+  <script type="module" src="/src/main.js"></script>
 </body>
 </html>
-<div id="after-screen">
-  <h1>👻 Experience Complete</h1>
-  <p>
-    Terima kasih telah mencoba pengalaman horor ini.<br><br>
-    Jika Anda ingin melihat reaksi Anda selama jumpscare,
-    klik tombol di bawah untuk mengaktifkan kamera.
-  </p>
-
-  <button id="continue-camera">
-    Lanjut
-  </button>
-</div>
